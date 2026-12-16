@@ -14,7 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Lance d'abord les tests de sécurité.
+  pentest:
+    uses: ./.github/workflows/pentest.yml
+
+  # Ne déploie que si les tests sont verts (needs) : un échec bloque le déploiement.
   deploy:
+    needs: pentest
     runs-on: ubuntu-latest
     steps:
       # Se connecte en SSH au VPS, avec une version figée de l'action,
