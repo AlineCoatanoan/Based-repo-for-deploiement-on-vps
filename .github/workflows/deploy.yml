@@ -1,0 +1,31 @@
+# Déploie automatiquement l'application sur le VPS.
+name: Deploy
+
+# Se déclenche sur un push sur main, et aussi à la demande (workflow_dispatch).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Deux pushs rapprochés ne lancent pas deux déploiements en parallèle :
+# le second attend que le premier soit terminé.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # Se connecte en SSH au VPS, avec une version figée de l'action,
+      # et une clé SSH car les mots de passe sont désactivés sur le serveur.
+      - name: Lancer deploy.sh sur le VPS
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          # Lance deploy.sh dans le bon dossier.
+          # S'il échoue (exit 1), le job devient rouge.
+          script: bash "${{ secrets.APP_DIR }}/deploy.sh"
